@@ -17,7 +17,7 @@ from mcp_server import client
 ### Streamlit app for MCP Server
 
 # Set page configuration
-st.set_page_config(page_title="LLM Chatbot", layout="wide")
+st.set_page_config(page_title="LLM Personal Trainer", layout="wide")
 
 # Sidebar: LLM Provider Selection
 st.sidebar.title("LLM Configuration")
@@ -58,7 +58,7 @@ log_placeholder = "logs related to the agents and tools generated from MCP serve
 st.sidebar.text_area("Logs", log_placeholder, height=150)
 
 # Main area: Chatbot interface
-st.title("🧠 MCP Server Chatbot Developed by LangChain/LangGraph")
+st.title("🧠 LLM Personal Trainer Chatbot")
 
 # Chat history
 if "messages" not in st.session_state:
@@ -70,14 +70,14 @@ for msg in st.session_state.messages:
         st.markdown(msg["content"])
 
 # User input
-if prompt := st.chat_input("Ask me anything..."):
+if prompt := st.chat_input("Ask me about your training activities..."):
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     async def run_agent():
         return await client.agents(
-            llm_model=model, llm_provider=provider, question=prompt
+            llm_model=model, llm_provider=provider, question=prompt, memory=None
         )
 
     response = asyncio.run(run_agent())

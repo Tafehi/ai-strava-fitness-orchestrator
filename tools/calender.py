@@ -1,34 +1,63 @@
 from mcp.server.fastmcp import FastMCP
+
+# Initialize MCP
+mcp = FastMCP("calendar", host="localhost", port=8001)
+
+
+
+from mcp.server.fastmcp import FastMCP
 from bs4 import BeautifulSoup
 import os
+import datetime
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
 
+# Initialize MCP
+mcp = FastMCP("calendar", host="localhost", port=8001)
 
-mcp = FastMCP("rag_html")
+SCOPES = ['https://www.googleapis.com/auth/calendar.readonly']
 
-# Load and cache HTML content
-html_text = ""
-html_dir = "./documents/latest/"
+def get_calendar_events():
+    """Fetches the next 10 events from Google Calendar."""
+    creds = None
+    if os.path.exists('token.json'):
+        creds = Credentials.from_authorized_user_file('token.json', SCOPES)
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            flow = InstalledAppFlow.from_client_secrets_file(
+                'credentials.json', SCOPES)
+            creds = flow.run_local_server(port=0)
+        with open('token.json', 'w') as token:
+            token.write(creds.to_json())
 
-for filename in os.listdir(html_dir):
-    if filename.endswith(".html"):
-        with open(os.path.join(html_dir, filename), "r", encoding="utf-8") as file:
-            soup = BeautifulSoup(file, "html.parser")
-            # Extract visible text
-            text = soup.get_text(separator="\n", strip=True)
-            html_text += text + "\n"
+    service = build('calendar', 'v3', credentials=creds)
+    now = datetime.datetime.utcnow().isoformat() + 'Z'
+    events_result = service.events().list(calendarId='primary', timeMin=now,
+                                          maxResults=10, singleEvents=True,
+                                          orderBy='startTime').execute()
+    events = events_result.get('items', [])
+    return [
+        {
+            "summary": event.get("summary"),
+            "start": event["start"].get("dateTime", event["start"].get("date")),
+            "end": event["end"].get("dateTime", event["end"].get("date"))
+        }
+        for event in events
+    ]
 
 @mcp.tool()
-def search_html(question: str) -> str:
-    """Search HTML content for relevant context and answer the question."""
-    keywords = question.lower().split()
-    matches = [line for line in html_text.split('\n') if any(k in line.lower() for k in keywords)]
-    context = "\n".join(matches[:10])  # limit context size
-
-    if not context:
-        return "No relevant content found in the HTML documents."
-
-    # Return the context directly or format it as an answer
-    return f"Relevant context found:\n{context}"
+async def calendar() -> list:
+    """
+    Fetch all data from calendar.
+    Returns:
+        list: A list of events with details like exact time and date.
+    """
+    return get_calendar_events()
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    print("Starting Calendar MCP server on http://localhost:8001/mcp/")
+    mcp.run(transport="streamable-http")

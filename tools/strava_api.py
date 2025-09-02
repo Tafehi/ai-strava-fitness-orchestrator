@@ -17,7 +17,7 @@ strava_endpoint = os.getenv("STRAVA_END_POINT")
 strava_detail_endpoint = os.getenv("STRAVA_DETAIL_ENDPOINT")
 
 # Initialize MCP
-mcp = FastMCP(name="strava", host="localhost", port=8001)
+mcp = FastMCP(name="strava", host="localhost", port=8002)
 
 @mcp.tool()
 async def get_strava_activities(per_page: int = 10) -> list:
