@@ -77,6 +77,7 @@ async def agents(
                 "LLM wrapper must return a dict with key 'llm_model' holding a ChatModel."
             )
         model = llm_info["llm_model"]
+        print('model:', model)
 
     except Exception as e:
         # Surface initialization errors clearly to Streamlit
